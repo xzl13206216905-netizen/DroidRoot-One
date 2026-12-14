@@ -37,6 +37,33 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Align Java and Kotlin JVM targets
+        run: |
+          python3 - "$PROJECT_DIR/app/build.gradle.kts" <<'PY'
+          from pathlib import Path
+          import sys
+
+          p = Path(sys.argv[1])
+          s = p.read_text()
+          needle = '    buildFeatures { compose = true }'
+
+          replacement = '''    compileOptions {
+              sourceCompatibility = JavaVersion.VERSION_17
+              targetCompatibility = JavaVersion.VERSION_17
+          }
+
+          kotlinOptions {
+              jvmTarget = "17"
+          }
+
+          buildFeatures { compose = true }'''
+
+          if needle not in s:
+              raise SystemExit("Could not find buildFeatures in app/build.gradle.kts")
+
+          p.write_text(s.replace(needle, replacement, 1))
+          PY
+
       - name: Build APK
         run: gradle -p "$PROJECT_DIR" assembleDebug
 
